@@ -95,6 +95,7 @@
     <thead>
       <tr>
         <th>Appelant</th>
+        <th>Numéro appelé</th>
         <th>Reçu le</th>
         <th>Durée</th>
         <th>Statut</th>
@@ -145,6 +146,7 @@
         rows.innerHTML = calls.map(c => `
           <tr>
             <td class="num-from">${c.from || '—'}</td>
+            <td>${c.to || '—'}</td>
             <td>${fmtDate(c.receivedAt)}</td>
             <td>${fmtDuration(c.durationSec)}</td>
             <td>${statusBadge(c.status)}</td>

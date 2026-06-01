@@ -48,7 +48,8 @@ function json(obj, status = 200) {
 
 // --- Handler principal (Netlify Functions v2) ---
 export default async (req) => {
-  const { pathname } = new URL(req.url);
+  const url = new URL(req.url);
+  const pathname = url.pathname;
   const method = req.method;
   const s = store();
   const raw = method === 'GET' ? '' : await req.text();
@@ -67,8 +68,22 @@ export default async (req) => {
       recordingUrl: null,
     });
     await s.setJSON('calls', calls);
+
+    // Numéro de redirection : priorité au paramètre ?forwardTo=... dans l'URL
+    // (pratique pour avoir un numéro de destination différent par numéro Twilio),
+    // sinon on retombe sur le numéro configuré dans les réglages.
     const cfg = await getConfig(s);
-    return xml(twimlIncoming(cfg));
+    let override = url.searchParams.get('forwardTo');
+    if (override) {
+      // Dans une URL, un "+" peut arriver décodé en espace : on normalise
+      override = override.replace(/\s/g, '');
+      if (override && !override.startsWith('+')) override = '+' + override;
+    }
+    const effective = {
+      forwardTo: override && isValidNumber(override) ? override : cfg.forwardTo,
+      recordCalls: cfg.recordCalls,
+    };
+    return xml(twimlIncoming(effective));
   }
 
   if (pathname === '/voice/completed' && method === 'POST') {
