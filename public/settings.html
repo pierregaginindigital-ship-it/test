@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Réglages — Redirection d'appels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --line: #21262d;
+    --text: #e6edf3;
+    --dim: #7d8590;
+    --amber: #f0a020;
+    --green: #2ea043;
+    --red: #f85149;
+    --blue: #58a6ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, rgba(240,160,32,0.06), transparent),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; }
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 28px;
+    flex-wrap: wrap; gap: 12px;
+  }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .nav { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .nav a { color: var(--blue); text-decoration: none; }
+  .nav a:hover { text-decoration: underline; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 28px;
+  }
+  .field { margin-bottom: 26px; }
+  label.lbl {
+    display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px;
+  }
+  .hint { font-size: 12px; color: var(--dim); margin-top: 7px; }
+  input[type="text"] {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 15px;
+    padding: 12px 14px; outline: none; transition: border-color 0.15s;
+  }
+  input[type="text"]:focus { border-color: var(--amber); }
+
+  /* Interrupteur */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .switch { position: relative; width: 50px; height: 28px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; cursor: pointer; background: var(--line);
+    border-radius: 28px; transition: 0.2s;
+  }
+  .slider::before {
+    content: ''; position: absolute; height: 20px; width: 20px; left: 4px; bottom: 4px;
+    background: var(--dim); border-radius: 50%; transition: 0.2s;
+  }
+  input:checked + .slider { background: rgba(240,160,32,0.3); }
+  input:checked + .slider::before { transform: translateX(22px); background: var(--amber); }
+
+  .warn {
+    display: none; margin-top: 14px; padding: 12px 14px; border-radius: 8px;
+    background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3);
+    color: #ffb4ae; font-size: 12.5px; line-height: 1.5;
+  }
+  .warn.show { display: block; }
+
+  button.save {
+    background: var(--amber); color: #1a1200; border: none; border-radius: 8px;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; font-weight: 700;
+    padding: 13px 28px; cursor: pointer; transition: filter 0.15s;
+  }
+  button.save:hover { filter: brightness(1.08); }
+  button.save:disabled { opacity: 0.5; cursor: default; }
+
+  .feedback {
+    margin-top: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+    min-height: 18px;
+  }
+  .feedback.ok { color: var(--green); }
+  .feedback.err { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Réglages</h1>
+    <span class="nav"><a href="/">← retour au journal</a></span>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <label class="lbl" for="forwardTo">Numéro de redirection</label>
+      <input type="text" id="forwardTo" placeholder="+351912345678" autocomplete="off" />
+      <div class="hint">Format international (E.164) : indicatif pays puis numéro, ex. +33 → +33612345678.</div>
+    </div>
+
+    <div class="field">
+      <div class="toggle-row">
+        <div>
+          <label class="lbl" for="recordCalls" style="margin-bottom:4px">Enregistrement audio des appels</label>
+          <div class="hint">Désactivé par défaut.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="recordCalls" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="warn" id="recWarn">
+        ⚠️ En France et dans l'UE, enregistrer une conversation sans en informer les
+        interlocuteurs est illégal. Une annonce de consentement est diffusée
+        automatiquement, et tu dois disposer d'une base légale RGPD valable.
+      </div>
+    </div>
+
+    <button class="save" id="saveBtn">Enregistrer les réglages</button>
+    <div class="feedback" id="feedback"></div>
+  </div>
+</div>
+
+<script>
+  const forwardTo = document.getElementById('forwardTo');
+  const recordCalls = document.getElementById('recordCalls');
+  const recWarn = document.getElementById('recWarn');
+  const feedback = document.getElementById('feedback');
+  const saveBtn = document.getElementById('saveBtn');
+
+  recordCalls.addEventListener('change', () => {
+    recWarn.classList.toggle('show', recordCalls.checked);
+  });
+
+  // Charger les réglages actuels
+  async function load() {
+    try {
+      const cfg = await (await fetch('/api/settings')).json();
+      forwardTo.value = cfg.forwardTo || '';
+      recordCalls.checked = !!cfg.recordCalls;
+      recWarn.classList.toggle('show', recordCalls.checked);
+    } catch {
+      feedback.textContent = 'Impossible de charger les réglages.';
+      feedback.className = 'feedback err';
+    }
+  }
+
+  async function save() {
+    feedback.textContent = '';
+    feedback.className = 'feedback';
+    saveBtn.disabled = true;
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          forwardTo: forwardTo.value,
+          recordCalls: recordCalls.checked,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        feedback.textContent = '✓ Réglages enregistrés.';
+        feedback.className = 'feedback ok';
+      } else {
+        feedback.textContent = data.error || 'Erreur lors de la sauvegarde.';
+        feedback.className = 'feedback err';
+      }
+    } catch {
+      feedback.textContent = 'Erreur de connexion au serveur.';
+      feedback.className = 'feedback err';
+    } finally {
+      saveBtn.disabled = false;
+    }
+  }
+
+  saveBtn.addEventListener('click', save);
+  load();
+</script>
+</body>
+</html>

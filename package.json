@@ -1,0 +1,9 @@
+{
+  "name": "twilio-call-logger-netlify",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Redirection et journalisation des appels Twilio, version Netlify (serverless + Blobs)",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

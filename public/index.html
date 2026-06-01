@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Journal des appels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --line: #21262d;
+    --text: #e6edf3;
+    --dim: #7d8590;
+    --amber: #f0a020;
+    --green: #2ea043;
+    --red: #f85149;
+    --blue: #58a6ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, rgba(240,160,32,0.06), transparent),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 28px;
+    flex-wrap: wrap; gap: 12px;
+  }
+  h1 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 12px;
+  }
+  h1::before {
+    content: ''; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 10px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  .meta { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--dim); }
+  .stats { display: flex; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 20px; min-width: 120px;
+  }
+  .stat .num { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; }
+  .stat .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--dim); padding: 10px 14px; border-bottom: 1px solid var(--line); font-weight: 600;
+  }
+  tbody td {
+    padding: 14px; border-bottom: 1px solid var(--line);
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+  }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(240,160,32,0.04); }
+  .num-from { color: var(--text); font-weight: 500; }
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px;
+    font-family: 'IBM Plex Sans', sans-serif; font-weight: 600;
+  }
+  .b-completed { background: rgba(46,160,67,0.15); color: var(--green); }
+  .b-progress  { background: rgba(240,160,32,0.15); color: var(--amber); }
+  .b-missed    { background: rgba(248,81,73,0.15); color: var(--red); }
+  .rec-link { color: var(--blue); text-decoration: none; }
+  .rec-link:hover { text-decoration: underline; }
+  .empty { text-align: center; color: var(--dim); padding: 60px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Journal des appels</h1>
+    <span class="meta"><a href="/settings.html" style="color:#58a6ff;text-decoration:none">réglages ↗</a> &nbsp;·&nbsp; <span id="lastUpdate">—</span></span>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Total</div></div>
+    <div class="stat"><div class="num" id="statCompleted">0</div><div class="lbl">Aboutis</div></div>
+    <div class="stat"><div class="num" id="statMissed">0</div><div class="lbl">Manqués</div></div>
+    <div class="stat"><div class="num" id="statDuration">0:00</div><div class="lbl">Durée totale</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Appelant</th>
+        <th>Reçu le</th>
+        <th>Durée</th>
+        <th>Statut</th>
+        <th>Enregistrement</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">Aucun appel pour le moment.</div>
+</div>
+
+<script>
+  function fmtDuration(sec) {
+    if (sec == null) return '—';
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit',
+      hour: '2-digit', minute: '2-digit' });
+  }
+  function statusBadge(status) {
+    if (status === 'completed') return '<span class="badge b-completed">Abouti</span>';
+    if (status === 'en cours')  return '<span class="badge b-progress">En cours</span>';
+    if (['no-answer','busy','failed'].includes(status))
+      return '<span class="badge b-missed">Manqué</span>';
+    return '<span class="badge b-progress">' + status + '</span>';
+  }
+
+  async function refresh() {
+    try {
+      const calls = await (await fetch('/api/calls')).json();
+      const rows = document.getElementById('rows');
+      const empty = document.getElementById('empty');
+
+      document.getElementById('statTotal').textContent = calls.length;
+      document.getElementById('statCompleted').textContent =
+        calls.filter(c => c.status === 'completed').length;
+      document.getElementById('statMissed').textContent =
+        calls.filter(c => ['no-answer','busy','failed'].includes(c.status)).length;
+      const totalSec = calls.reduce((a, c) => a + (c.durationSec || 0), 0);
+      document.getElementById('statDuration').textContent = fmtDuration(totalSec);
+
+      if (!calls.length) { rows.innerHTML = ''; empty.style.display = 'block'; }
+      else {
+        empty.style.display = 'none';
+        rows.innerHTML = calls.map(c => `
+          <tr>
+            <td class="num-from">${c.from || '—'}</td>
+            <td>${fmtDate(c.receivedAt)}</td>
+            <td>${fmtDuration(c.durationSec)}</td>
+            <td>${statusBadge(c.status)}</td>
+            <td>${c.recordingUrl
+              ? `<a class="rec-link" href="${c.recordingUrl}" target="_blank">écouter ↗</a>`
+              : '—'}</td>
+          </tr>`).join('');
+      }
+      document.getElementById('lastUpdate').textContent =
+        'maj ' + new Date().toLocaleTimeString('fr-FR');
+    } catch (e) {
+      document.getElementById('lastUpdate').textContent = 'erreur de connexion';
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 5000); // rafraîchissement auto toutes les 5 s
+</script>
+</body>
+</html>
